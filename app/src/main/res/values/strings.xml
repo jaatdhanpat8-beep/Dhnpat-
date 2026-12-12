@@ -1,0 +1,88 @@
+<resources>
+    <string name="app_name">PairDeck</string>
+
+    <!-- Accessibility & Foreground Service -->
+    <string name="accessibility_service_label">PairDeck Remote Touch</string>
+    <string name="accessibility_service_description">Allows your own paired devices signed into the same Google account to perform remote taps, swipes, and system navigation (Back, Home, Recents) while Screen Sharer mode is active.</string>
+    <string name="notification_channel_screen_share">Screen Sharing Session</string>
+    <string name="notification_screen_share_title">PairDeck Screen Sharer Active</string>
+    <string name="notification_screen_share_body">Streaming live screen &amp; remote control to your paired device.</string>
+    <string name="notification_action_stop">Stop Sharing</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_badge">SAME-GMAIL AUTO PAIRING</string>
+    <string name="auth_headline">Control Your Devices Seamlessly</string>
+    <string name="auth_subtitle">एक ही Gmail अकाउंट से लॉग इन करें — आपके सभी डिवाइस अपने आप पेयर हो जाएंगे। WebRTC और Accessibility Service से स्क्रीन, कैमरा, ऑडियो व रिमोट टच कंट्रोल करें।</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_feature_pairing_title">Auto-Pair via Gmail</string>
+    <string name="auth_feature_pairing_desc">Zero manual codes — devices under your Google account link automatically.</string>
+    <string name="auth_feature_webrtc_title">WebRTC Low-Latency Stream</string>
+    <string name="auth_feature_webrtc_desc">Real-time screen, front/back camera switching, and live audio.</string>
+    <string name="auth_feature_touch_title">Accessibility Remote Touch</string>
+    <string name="auth_feature_touch_desc">Tap, swipe, long-press, and navigate remotely over DataChannel.</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_paired_account_label">Auto-Paired Account</string>
+    <string name="dashboard_choose_mode">Select Mode • मोड चुनें</string>
+    <string name="role_sharer_title">Screen Sharer</string>
+    <string name="role_sharer_hindi">स्क्रीन शेयरर</string>
+    <string name="role_sharer_desc">Share screen, camera &amp; audio; accept remote touch gestures</string>
+    <string name="role_controller_title">Remote Controller</string>
+    <string name="role_controller_hindi">रिमोट कंट्रोलर</string>
+    <string name="role_controller_desc">View paired screen &amp; control touch, camera, and audio live</string>
+    <string name="dashboard_paired_devices">Auto-Paired Devices</string>
+    <string name="dashboard_live_sessions">Active Live Sessions</string>
+    <string name="dashboard_architecture_button">Architecture &amp; System</string>
+    <string name="dashboard_sign_out">Sign out</string>
+    <string name="dashboard_this_device">This Device</string>
+    <string name="dashboard_join_session">Connect</string>
+    <string name="dashboard_empty_peers">Sign in with the same Gmail on a second Android device to see it appear here automatically.</string>
+
+    <!-- Screen Sharer -->
+    <string name="sharer_screen_title">Screen Sharer • स्क्रीन शेयरर</string>
+    <string name="sharer_readiness_title">Permissions &amp; Readiness</string>
+    <string name="sharer_accessibility_title">Accessibility Service (Remote Touch)</string>
+    <string name="sharer_camera_title">Camera Access (Front / Back Switch)</string>
+    <string name="sharer_audio_title">Microphone Access (Live Audio)</string>
+    <string name="sharer_start_button">Start Screen Sharing</string>
+    <string name="sharer_stop_button">Stop Sharing</string>
+    <string name="sharer_live_status">BROADCASTING LIVE</string>
+    <string name="sharer_waiting_controller">Waiting for your paired Remote Controller to connect…</string>
+    <string name="sharer_connected_prefix">Controlled by</string>
+    <string name="sharer_source_label">Active Video Stream</string>
+    <string name="sharer_remote_touch_toggle">Allow Remote Touch</string>
+    <string name="sharer_audio_toggle">Stream Audio</string>
+    <string name="sharer_command_log_title">Live Remote Commands</string>
+    <string name="sharer_no_commands">No remote touch or media commands received yet.</string>
+    <string name="sharer_disclosure_title">Accessibility Service Disclosure</string>
+    <string name="sharer_disclosure_body">PairDeck uses Android AccessibilityService exclusively to execute remote taps, swipes, long-presses, and Back/Home/Recents actions sent from another device signed into your own Google account while Screen Sharer mode is active. PairDeck never reads passwords, screen text, or personal content.</string>
+    <string name="sharer_disclosure_continue">Open Accessibility Settings</string>
+    <string name="sharer_disclosure_cancel">Cancel</string>
+
+    <!-- Remote Controller -->
+    <string name="controller_screen_title">Remote Controller • रिमोट कंट्रोलर</string>
+    <string name="controller_select_device">Select a Live Screen Sharer</string>
+    <string name="controller_no_active_sessions">No paired device is sharing right now</string>
+    <string name="controller_no_active_hint">Open PairDeck on your other device logged into the same Gmail account and tap "Screen Sharer" -> "Start Screen Sharing".</string>
+    <string name="controller_waiting_video">Negotiating WebRTC stream…</string>
+    <string name="controller_touch_hint">Tap, long-press, or drag anywhere on the stream to control</string>
+    <string name="controller_disconnect">Disconnect</string>
+    <string name="controller_source_screen">Screen</string>
+    <string name="controller_source_front">Front Cam</string>
+    <string name="controller_source_back">Back Cam</string>
+    <string name="controller_nav_back">Back</string>
+    <string name="controller_nav_home">Home</string>
+    <string name="controller_nav_recents">Recents</string>
+    <string name="controller_remote_mic">Remote Mic</string>
+    <string name="controller_speaker">Speaker</string>
+
+    <!-- Common -->
+    <string name="status_enabled">Enabled</string>
+    <string name="status_enable">Enable</string>
+    <string name="status_granted">Granted</string>
+    <string name="status_grant">Grant</string>
+    <string name="action_back">Back</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_close">Close</string>
+</resources>

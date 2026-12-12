@@ -1,0 +1,6 @@
+{
+  "name": "PairDeck",
+  "description": "Google-authenticated device auto-pairing app with Screen Sharer and Remote Controller modes for WebRTC screen, camera, audio streaming, and Accessibility remote touch control.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

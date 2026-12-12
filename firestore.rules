@@ -1,0 +1,279 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVE HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+
+    function isValidUserAccount(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 1024)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidPairedDevice(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80 &&
+             data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+             data.role is string && data.role in ['IDLE', 'SHARER', 'CONTROLLER'] &&
+             data.online is bool &&
+             data.accessibilityEnabled is bool &&
+             data.cameraPermissionGranted is bool &&
+             data.audioPermissionGranted is bool &&
+             data.activeSessionId is string && data.activeSessionId.size() <= 128 &&
+             (data.activeSessionId == '' || isValidId(data.activeSessionId)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.lastSeenAt is timestamp;
+    }
+
+    function isValidRemoteSession(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidId(data.sharerDeviceId) &&
+             data.sharerDeviceName is string && data.sharerDeviceName.size() >= 1 && data.sharerDeviceName.size() <= 80 &&
+             data.controllerDeviceId is string && data.controllerDeviceId.size() <= 128 &&
+             (data.controllerDeviceId == '' || isValidId(data.controllerDeviceId)) &&
+             data.controllerDeviceName is string && data.controllerDeviceName.size() <= 80 &&
+             data.status is string && data.status in ['WAITING', 'OFFERING', 'CONNECTED', 'ENDED'] &&
+             data.videoSource is string && data.videoSource in ['SCREEN', 'CAMERA_FRONT', 'CAMERA_BACK'] &&
+             data.audioEnabled is bool &&
+             data.remoteTouchEnabled is bool &&
+             data.offerSdp is string && data.offerSdp.size() <= 32000 &&
+             data.answerSdp is string && data.answerSdp.size() <= 32000 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidIceCandidate(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidId(data.senderDeviceId) &&
+             data.senderRole is string && data.senderRole in ['SHARER', 'CONTROLLER'] &&
+             data.sdpMid is string && data.sdpMid.size() <= 64 &&
+             data.sdpMLineIndex is int && data.sdpMLineIndex >= 0 && data.sdpMLineIndex <= 16 &&
+             data.candidate is string && data.candidate.size() >= 1 && data.candidate.size() <= 2048 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidNormalizedCoord(v) {
+      return v is number && v >= 0.0 && v <= 1.0;
+    }
+
+    function isValidRemoteCommand(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidId(data.targetDeviceId) &&
+             isValidId(data.senderDeviceId) &&
+             data.type is string && data.type in ['TAP', 'SWIPE', 'LONG_PRESS', 'BACK', 'HOME', 'RECENTS', 'SWITCH_SOURCE', 'TOGGLE_AUDIO'] &&
+             isValidNormalizedCoord(data.x) &&
+             isValidNormalizedCoord(data.y) &&
+             isValidNormalizedCoord(data.endX) &&
+             isValidNormalizedCoord(data.endY) &&
+             data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 5000 &&
+             data.payload is string && data.payload.size() <= 128 &&
+             data.createdAt is timestamp;
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt']) &&
+                       isValidUserAccount(incoming()) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserAccount(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Same-Gmail Auto-Paired Devices
+      match /devices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(deviceId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'deviceName', 'model', 'role', 'online',
+                           'accessibilityEnabled', 'cameraPermissionGranted',
+                           'audioPermissionGranted', 'activeSessionId',
+                           'createdAt', 'updatedAt', 'lastSeenAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'deviceName', 'model', 'role', 'online',
+                           'accessibilityEnabled', 'cameraPermissionGranted',
+                           'audioPermissionGranted', 'activeSessionId',
+                           'createdAt', 'updatedAt', 'lastSeenAt'
+                         ]) &&
+                         isValidPairedDevice(incoming()) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidTimestamp(incoming().lastSeenAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(deviceId) &&
+                         isValidPairedDevice(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidTimestamp(incoming().lastSeenAt) &&
+                         (
+                           // Action: Heartbeat, role, permission, or session update
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'deviceName', 'model', 'role', 'online',
+                             'accessibilityEnabled', 'cameraPermissionGranted',
+                             'audioPermissionGranted', 'activeSessionId',
+                             'updatedAt', 'lastSeenAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(deviceId);
+      }
+
+      // WebRTC Remote Control Sessions
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'sharerDeviceId', 'sharerDeviceName',
+                           'controllerDeviceId', 'controllerDeviceName',
+                           'status', 'videoSource', 'audioEnabled', 'remoteTouchEnabled',
+                           'offerSdp', 'answerSdp', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'sharerDeviceId', 'sharerDeviceName',
+                           'controllerDeviceId', 'controllerDeviceName',
+                           'status', 'videoSource', 'audioEnabled', 'remoteTouchEnabled',
+                           'offerSdp', 'answerSdp', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidRemoteSession(incoming()) &&
+                         incoming().status in ['WAITING', 'OFFERING'] &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(sessionId) &&
+                         isValidRemoteSession(incoming()) &&
+                         existing().status != 'ENDED' &&
+                         incoming().userId == existing().userId &&
+                         incoming().sharerDeviceId == existing().sharerDeviceId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         (
+                           // Action 1: Sharer publishes or refreshes WebRTC SDP offer
+                           (incoming().status in ['WAITING', 'OFFERING', 'CONNECTED'] &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['offerSdp', 'status', 'updatedAt'])) ||
+                           // Action 2: Controller joins and publishes WebRTC SDP answer
+                           (incoming().status in ['OFFERING', 'CONNECTED'] &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['controllerDeviceId', 'controllerDeviceName', 'answerSdp', 'status', 'updatedAt'])) ||
+                           // Action 3: Update live media source, audio, or remote touch controls
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['videoSource', 'audioEnabled', 'remoteTouchEnabled', 'updatedAt'])) ||
+                           // Action 4: Terminal transition to ENDED
+                           (incoming().status == 'ENDED' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(sessionId);
+
+        // WebRTC Trickle ICE Candidates (append-only)
+        match /candidates/{candidateId} {
+          allow get: if isOwner(userId) && isValidId(userId) && isValidId(sessionId) && isValidId(candidateId);
+          allow list: if isOwner(userId) && isValidId(sessionId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(sessionId) &&
+                           isValidId(candidateId) &&
+                           incoming().keys().hasAll([
+                             'userId', 'senderDeviceId', 'senderRole',
+                             'sdpMid', 'sdpMLineIndex', 'candidate', 'createdAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'userId', 'senderDeviceId', 'senderRole',
+                             'sdpMid', 'sdpMLineIndex', 'candidate', 'createdAt'
+                           ]) &&
+                           isValidIceCandidate(incoming()) &&
+                           isValidTimestamp(incoming().createdAt) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/sessions/$(sessionId));
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(userId) && isValidId(sessionId) && isValidId(candidateId);
+        }
+
+        // Reliable Remote Control Command Channel (append-only)
+        match /commands/{commandId} {
+          allow get: if isOwner(userId) && isValidId(userId) && isValidId(sessionId) && isValidId(commandId);
+          allow list: if isOwner(userId) && isValidId(sessionId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(sessionId) &&
+                           isValidId(commandId) &&
+                           incoming().keys().hasAll([
+                             'userId', 'targetDeviceId', 'senderDeviceId', 'type',
+                             'x', 'y', 'endX', 'endY', 'durationMs', 'payload', 'createdAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'userId', 'targetDeviceId', 'senderDeviceId', 'type',
+                             'x', 'y', 'endX', 'endY', 'durationMs', 'payload', 'createdAt'
+                           ]) &&
+                           isValidRemoteCommand(incoming()) &&
+                           isValidTimestamp(incoming().createdAt) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/sessions/$(sessionId));
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(userId) && isValidId(sessionId) && isValidId(commandId);
+        }
+      }
+    }
+  }
+}

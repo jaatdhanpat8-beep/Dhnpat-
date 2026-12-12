@@ -1,0 +1,324 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Google-authenticated user account profile isolating paired devices under the same Gmail.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching request.auth.uid."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google Sign-In."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Gmail address used for automatic device pairing."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile photo URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "PairedDevice": {
+      "title": "PairedDevice",
+      "description": "Android device automatically paired under the signed-in Google account.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Human-readable device display name."
+        },
+        "model": {
+          "type": "string",
+          "description": "Hardware manufacturer and model string."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["IDLE", "SHARER", "CONTROLLER"],
+          "description": "Current operational mode of the device."
+        },
+        "online": {
+          "type": "boolean",
+          "description": "Whether this device is actively online."
+        },
+        "accessibilityEnabled": {
+          "type": "boolean",
+          "description": "Whether RemoteControlAccessibilityService is enabled on this device."
+        },
+        "cameraPermissionGranted": {
+          "type": "boolean",
+          "description": "Whether CAMERA permission is granted."
+        },
+        "audioPermissionGranted": {
+          "type": "boolean",
+          "description": "Whether RECORD_AUDIO permission is granted."
+        },
+        "activeSessionId": {
+          "type": "string",
+          "description": "Active WebRTC session ID or empty string when idle."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Heartbeat timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "deviceName",
+        "model",
+        "role",
+        "online",
+        "accessibilityEnabled",
+        "cameraPermissionGranted",
+        "audioPermissionGranted",
+        "activeSessionId",
+        "createdAt",
+        "updatedAt",
+        "lastSeenAt"
+      ]
+    },
+    "RemoteSession": {
+      "title": "RemoteSession",
+      "description": "WebRTC signaling and live control session between a paired Screen Sharer and Remote Controller.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "sharerDeviceId": {
+          "type": "string",
+          "description": "Paired device ID acting as Screen Sharer."
+        },
+        "sharerDeviceName": {
+          "type": "string",
+          "description": "Display name of the Screen Sharer device."
+        },
+        "controllerDeviceId": {
+          "type": "string",
+          "description": "Paired device ID acting as Remote Controller, or empty while waiting."
+        },
+        "controllerDeviceName": {
+          "type": "string",
+          "description": "Display name of the Remote Controller device."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["WAITING", "OFFERING", "CONNECTED", "ENDED"],
+          "description": "Lifecycle status of the WebRTC session."
+        },
+        "videoSource": {
+          "type": "string",
+          "enum": ["SCREEN", "CAMERA_FRONT", "CAMERA_BACK"],
+          "description": "Currently active WebRTC video stream source."
+        },
+        "audioEnabled": {
+          "type": "boolean",
+          "description": "Whether remote microphone audio streaming is enabled."
+        },
+        "remoteTouchEnabled": {
+          "type": "boolean",
+          "description": "Whether Accessibility Service remote touch dispatch is enabled."
+        },
+        "offerSdp": {
+          "type": "string",
+          "description": "WebRTC SDP offer generated by the Screen Sharer."
+        },
+        "answerSdp": {
+          "type": "string",
+          "description": "WebRTC SDP answer generated by the Remote Controller."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "sharerDeviceId",
+        "sharerDeviceName",
+        "controllerDeviceId",
+        "controllerDeviceName",
+        "status",
+        "videoSource",
+        "audioEnabled",
+        "remoteTouchEnabled",
+        "offerSdp",
+        "answerSdp",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IceCandidateDoc": {
+      "title": "IceCandidateDoc",
+      "description": "Trickle ICE candidate exchanged during WebRTC peer negotiation.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "senderDeviceId": {
+          "type": "string",
+          "description": "Device ID that emitted this ICE candidate."
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["SHARER", "CONTROLLER"],
+          "description": "Role of the ICE candidate sender."
+        },
+        "sdpMid": {
+          "type": "string",
+          "description": "Media stream identification tag."
+        },
+        "sdpMLineIndex": {
+          "type": "integer",
+          "description": "Zero-based media description index."
+        },
+        "candidate": {
+          "type": "string",
+          "description": "ICE candidate SDP string."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "senderDeviceId",
+        "senderRole",
+        "sdpMid",
+        "sdpMLineIndex",
+        "candidate",
+        "createdAt"
+      ]
+    },
+    "RemoteControlCommand": {
+      "title": "RemoteControlCommand",
+      "description": "Reliable fallback remote touch, navigation, camera, and audio command dispatched to the sharer.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "targetDeviceId": {
+          "type": "string",
+          "description": "Screen Sharer device ID targeted by the command."
+        },
+        "senderDeviceId": {
+          "type": "string",
+          "description": "Remote Controller device ID issuing the command."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["TAP", "SWIPE", "LONG_PRESS", "BACK", "HOME", "RECENTS", "SWITCH_SOURCE", "TOGGLE_AUDIO"],
+          "description": "Command type."
+        },
+        "x": {
+          "type": "number",
+          "description": "Normalized start X coordinate (0.0 to 1.0)."
+        },
+        "y": {
+          "type": "number",
+          "description": "Normalized start Y coordinate (0.0 to 1.0)."
+        },
+        "endX": {
+          "type": "number",
+          "description": "Normalized end X coordinate for swipe gestures (0.0 to 1.0)."
+        },
+        "endY": {
+          "type": "number",
+          "description": "Normalized end Y coordinate for swipe gestures (0.0 to 1.0)."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Gesture duration in milliseconds (0 to 5000)."
+        },
+        "payload": {
+          "type": "string",
+          "description": "Optional command payload such as SCREEN, CAMERA_FRONT, CAMERA_BACK, ON, or OFF."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "targetDeviceId",
+        "senderDeviceId",
+        "type",
+        "x",
+        "y",
+        "endX",
+        "endY",
+        "durationMs",
+        "payload",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private Google account profile for same-Gmail device pairing."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/PairedDevice" },
+      "description": "Devices automatically paired under the authenticated Google user."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/RemoteSession" },
+      "description": "Active and historical WebRTC remote control sessions scoped to the user."
+    },
+    "/users/{userId}/sessions/{sessionId}/candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidateDoc" },
+      "description": "WebRTC ICE candidates exchanged within a remote control session."
+    },
+    "/users/{userId}/sessions/{sessionId}/commands/{commandId}": {
+      "schema": { "$ref": "#/entities/RemoteControlCommand" },
+      "description": "Authenticated remote touch, navigation, camera, and audio commands within a session."
+    }
+  }
+}
